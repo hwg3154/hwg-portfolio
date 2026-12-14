@@ -6,9 +6,13 @@
     return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
   }
 
-  function urlTheme() {
-    var q = new URLSearchParams(location.search).get('theme');
-    return q === 'dark' || q === 'light' ? q : null;
+  function chosenTheme() {
+    try {
+      var stored = sessionStorage.getItem('hwg-theme');
+      return stored === 'dark' || stored === 'light' ? stored : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function sync(next) {
@@ -26,19 +30,36 @@
   if (btn) {
     btn.addEventListener('click', function () {
       var next = theme() === 'dark' ? 'light' : 'dark';
-      var url = new URL(location.href);
-      url.searchParams.set('theme', next);
-      history.replaceState(null, '', url);
+      try { sessionStorage.setItem('hwg-theme', next); } catch (e) {}
       sync(next);
     });
   }
 
-  sync(theme());
+  function applySaved() {
+    var stored = chosenTheme();
+    if (stored) sync(stored);
+    else sync(theme());
+  }
+
+  applySaved();
+
+  // Back/forward restores the previous document without re-running the
+  // head script, so re-apply the session choice when that happens.
+  window.addEventListener('pageshow', function () {
+    var stored = chosenTheme();
+    if (stored) sync(stored);
+  });
 
   try {
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
-      if (urlTheme()) return;
+      if (chosenTheme()) return;
       sync(e.matches ? 'dark' : 'light');
     });
   } catch (e) {}
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      regs.forEach(function (reg) { reg.unregister(); });
+    }).catch(function () {});
+  }
 })();

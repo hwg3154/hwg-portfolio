@@ -8,11 +8,11 @@
   <meta name="theme-color" content="#ffffff">
   <script>
     (function () {
-      try { localStorage.removeItem('hwg-theme'); } catch (e) {}
-      var q = new URLSearchParams(location.search).get('theme');
-      var t = (q === 'dark' || q === 'light')
-        ? q
-        : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      var t;
+      try { t = sessionStorage.getItem('hwg-theme'); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
       document.documentElement.setAttribute('data-theme', t);
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', t === 'dark' ? '#0e1116' : '#ffffff');
